@@ -1,0 +1,147 @@
+# Flipkart Accessibility Audit
+
+A maintainable full-stack project foundation for auditing and tracking the accessibility of the public Flipkart website (<https://www.flipkart.com/>).
+
+> **Current Audit Status**
+> - **Observed Initial Lighthouse Accessibility Score:** `71 / 100` *(Needs Improvement — initial observed result)*
+> - **Preliminary Observation (`F-001`):** Three separate `2026-12-26` observations are recorded (Brave `1.101.68` / Chromium `159.0.8154.113`): (1) earlier `202px` viewport measurement (`104px` horizontal overflow), (2) earlier `320 × 640` CSS px measurement (`39px` horizontal overflow), and (3) latest `400%` browser zoom follow-up at a `320 × 640` CSS px viewport (`documentElement.scrollWidth = 320`, `clientWidth = 320`, `0px` horizontal overflow). **F-001** remains **preliminary** because the exact overflowing element/root cause and **WCAG 2.2 SC 1.4.10** applicability still need review.
+> - **Passed Manual Checks (`F-002`, `F-003` — Limited Scope):** Collected on `2026-12-26` (Brave `1.101.68` / Chromium `159.0.8154.113`):
+>   - `F-002` (Keyboard): **no issue observed** in the tested homepage and login flow (visible `Tab` focus, normal focus order, keyboard-usable search and login, working `Shift + Tab`, and keyboard-reachable login controls).
+>   - `F-003` (Windows Narrator): **no issue observed** in the tested flows (page content, `"Search"`, `"Link, Login"`, `"Link, Cart, Cart"`, product name/price, and login mobile number input label announced).
+>   - Both apply **only** to the tested flows — not claiming full-site keyboard or screen-reader accessibility.
+> - **Pending Finding Slots (`F-004`, `F-005`):**
+>   - `F-004` (Color Contrast): two manual contrast measurements recorded on `2026-12-26` alongside qualitative readability checks — **Login link** (`#2874F0` on `#FFFFFF`, `16px`): **`4.33:1`** *(below the `4.5:1` WCAG 1.4.3 AA normal-text threshold)*; **second selected text element** (`#333333`, `24px` Extra Bold; exact text identity and background color not captured): **`12.63:1`** *(meets the `3:1` AA large-text threshold)* — plus a **provisional Search input observation** (`rgb(61, 61, 61)` / `#3D3D3D` on visually confirmed `#FFFFFF`, calculated approximately **`11.1:1`**, provisional because computed background color was not captured). Kept **pending** (`pending_contrast_measurement`, `severity: null`) for broader verification — not marked passed or failed, and does not claim the entire Flipkart website fails WCAG.
+>   - `F-005` (Image Alt Text): two separate `2026-12-26` scans (Brave `1.101.68` / Chromium `159.0.8154.113`) kept distinct because they may reflect different page states — (1) earlier `75`-image scan (`71` with alt, `0` missing, `4` empty `alt=""`: two `24×24` promotional assets and two `40×40` product images, could not be visually identified or reliably matched to page context; sample alt values: `"Flipkart"`, `"Chevron"`), and (2) newer `90`-image scan (`76` non-empty alt, `14` missing-alt L1Nav SVG observations, `0` empty alt; repeated `toy.svg` logged separately as a duplicate of #8). Kept **pending verification** (`pending_empty_alt_purpose_review`) without classifying icons as decorative solely due to nearby text.
+>   - No accessibility defects, color values, contrast ratios, or screenshots have been invented.
+> - **Live Automated Scan Overview (`axe DevTools`, Preliminary Evidence):** On `2026-12-26` (Brave `1.101.68` / Chromium `159.0.8154.113`), `axe DevTools 4.142.1` (`axe-core 4.14.1`) reported **`32` aggregate automated issues** on `https://www.flipkart.com/` (`15` Critical, `16` Serious, `1` Moderate, `0` Minor, `0` Guided, `0` Manual). Because the free extension displayed aggregate counts only and gated detailed issue names/selectors behind a premium upgrade prompt, no issue names or selectors have been invented, these are **not** classified as confirmed WCAG failures, and no `F-006` finding has been created.
+> - **Testing Scope Note:** Automated `axe-core` unit tests in this repository cover this project's **frontend dashboard UI** only (separate from the live `axe DevTools` aggregate overview above).
+
+---
+
+## Project Structure
+
+Frontend and backend are kept completely independent with separate `package.json` files and configurations:
+
+```text
+Flipkart Accessibility Audit/
+├── frontend/          # React + Vite responsive accessibility audit dashboard
+├── backend/           # Node.js + Express REST API (health & audit endpoints)
+├── docs/              # Audit report and architecture documentation
+│   ├── architecture.md
+│   └── audit-report.md
+├── tests/             # Backend API tests and frontend accessibility tests
+│   ├── README.md
+│   ├── backend/
+│   └── frontend/
+├── .gitignore
+└── README.md
+```
+
+For full technical details, see [docs/architecture.md](docs/architecture.md) and [docs/audit-report.md](docs/audit-report.md).
+
+---
+
+## Key Features
+
+### Frontend (`frontend/`)
+- Clean, responsive dashboard using semantic HTML5 landmarks (`header`, `main`, `section`, `article`, `figure`, `footer`) and a skip-to-content link.
+- Displays the audited URL (`https://www.flipkart.com/`).
+- Visualizes the initial observed Lighthouse Accessibility score (`71/100`) with an accessible SVG gauge, text labels, and score legend.
+- Displays five structured finding cards (`F-001` through `F-005`) with status filtering (`All`, `Pending Evidence`, `Documented`) and keyboard-accessible `<details>` evidence templates.
+- Connects to the backend API (`/api/audit`) and degrades gracefully to a local baseline notice if the backend is offline.
+- Designed with WCAG-conscious contrast ratios, crisp `:focus-visible` outlines, and `prefers-reduced-motion` support.
+
+### Backend (`backend/`)
+- Express REST API with `helmet` security headers, configurable CORS, environment parsing (`dotenv`), and centralized JSON error handling.
+- Endpoints:
+  - `GET /api/health` — API health check
+  - `GET /api/audit` — Full audit overview, baseline score (`71/100`), counts, and findings
+  - `GET /api/audit/findings` — Findings list (supports `?status=preliminary`, `?status=passed`, `?status=pending`, or `?status=documented`)
+  - `GET /api/audit/findings/:id` — Single finding lookup (e.g., `F-001`)
+
+### Testing (`tests/`)
+- **Backend API tests:** Built with Node's native `node:test` runner and `node:assert/strict` (zero extra test dependencies).
+- **Frontend accessibility tests:** Configured with Vitest, React Testing Library, `jsdom`, and `axe-core` to validate **this dashboard UI's** semantic structure, keyboard interactions, and automated WCAG rules (not a live scan of `flipkart.com`).
+
+---
+
+## Prerequisites
+
+- **Node.js** `>= 18.0.0` (LTS recommended — Node 20 or 22)
+- **npm** `>= 9.0.0` (bundled with Node.js)
+
+Verify your installation:
+
+```powershell
+node -v
+npm -v
+```
+
+---
+
+## Installation & Local Setup
+
+### 1. Set up the Backend API
+
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+The API server runs at `http://localhost:5000`.
+Verify it is healthy:
+- Health check: `http://localhost:5000/api/health`
+- Audit overview: `http://localhost:5000/api/audit`
+- Findings list: `http://localhost:5000/api/audit/findings`
+
+### 2. Set up the Frontend Dashboard
+
+Open a second terminal window:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+The dashboard runs at `http://localhost:5173`. By default, Vite proxies `/api/*` requests to `http://localhost:5000`.
+
+To point the frontend at a different API URL, copy `frontend/.env.example` to `frontend/.env` and set `VITE_API_BASE_URL`.
+
+### 3. Build Frontend for Production
+
+```powershell
+cd frontend
+npm run build
+npm run preview
+```
+
+---
+
+## Running Tests
+
+### Backend API Tests
+
+```powershell
+cd backend
+npm test
+```
+
+### Frontend Accessibility Tests
+
+```powershell
+cd frontend
+npm test
+```
+
+See [tests/README.md](tests/README.md) for details on what each suite verifies and how to add new tests.
+
+---
+
+## Evidence Integrity Policy
+
+- Only verified baseline inputs are recorded (`https://www.flipkart.com/` and the initial observed Lighthouse Accessibility score of **71/100**).
+- Do not add fabricated accessibility defects, element selectors, or WCAG violations.
+- When actual audit evidence is gathered, update `backend/src/data/auditData.js` and `docs/audit-report.md` together following the checklist in [docs/audit-report.md](docs/audit-report.md).
