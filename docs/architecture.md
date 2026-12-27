@@ -186,7 +186,42 @@ Implemented on branch `task-05-api-dom-logic` (branched from `task-04-responsive
 
 ---
 
-## 8. Future Evolution Path
+## 8. Production Capstone Architecture & Isolated Preview Strategy (Task 6)
+
+Implemented on branch `task-06-production-capstone` (branched from `task-05-api-dom-logic`) for the RabTech Academy Full Stack Web Development Internship capstone. Preserves all Task 1–5 functionality and read-only audit records (`F-001`–`F-005`, no `F-006`).
+
+### 8.1 Database Schema (Neon PostgreSQL via `pg` + `DATABASE_URL`)
+- **`backend/src/db/pool.js`:** Lazy singleton `pg.Pool` with SSL enabled for Neon connections (disabled automatically for `localhost` / `127.0.0.1` / `sslmode=disable`).
+- **`backend/src/db/schema.sql` & `seed.js` (`npm run db:init`):** Idempotent schema creating:
+  - `capstone_items` (`id`, `name`, `category`, `price`, `description`, `in_stock`, `created_by`, `created_at`, `updated_at`)
+  - `capstone_sessions` (`token`, `user_email`, `user_name`, `user_role`, `created_at`, `expires_at`)
+- **Explicit Fail-Closed Behavior:** When `DATABASE_URL` is not configured, `/api/auth/*` and `/api/items/*` return explicit **HTTP `503 Service Unavailable`** rather than silently falling back to ephemeral Render RAM. Existing `/api/health` and `/api/audit` routes remain `200 OK` without a database. Offline automated tests explicitly inject `createInMemoryCapstoneRepository()`.
+
+### 8.2 Task 6 REST API Endpoints
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | Public | Starts a simulated demo session stored in `capstone_sessions` (opaque 48-char hex token) |
+| `GET` | `/api/auth/me` | Bearer token | Verifies active session and returns demo user |
+| `POST` | `/api/auth/logout` | Optional Bearer | Revokes session token from PostgreSQL |
+| `GET` | `/api/items` | Public | Lists capstone items (`?search=`, `?category=`, `?sort=`) |
+| `GET` | `/api/items/:id` | Public | Retrieves a single capstone item or `404` |
+| `POST` | `/api/items` | Bearer token | Creates a validated capstone item (`201 Created`) |
+| `PUT` | `/api/items/:id` | Bearer token | Updates an existing capstone item (`200 OK` / `404`) |
+| `DELETE` | `/api/items/:id` | Bearer token | Deletes a capstone item (`200 OK` / `404`) |
+
+### 8.3 Auth & Deployment Limitations (Disclosed)
+- Authentication is a **simulated internship demo session** (no real password database, bcrypt registration, email verification, or RBAC IAM). Cross-origin Vercel↔Render tokens are kept in `localStorage` for simplicity (production IAM would use `HttpOnly; Secure; SameSite=None` cookies or OAuth/OIDC).
+- Neon free tier auto-suspends after 5 min idle and wakes automatically (~hundreds of ms). Render free tier cold-starts after inactivity (~10–15s wake time observed live on `2026-12-27`).
+
+### 8.4 Isolated Preview Deployment Strategy
+Existing Task 5 production deployments remain untouched:
+- **Production Frontend (Vercel, Task 5):** <https://flipkart-accessibility-audit.vercel.app/> *(verified HTTP `200 OK`, `512ms`)*
+- **Production Backend (Render, Task 5):** <https://flipkart-accessibility-backend.onrender.com> *(verified `/`, `/api/health`, `/api/audit` HTTP `200 OK`)*
+- **Task 6 Preview Isolation:** Use `render.preview.yaml` to create a *separate* Render preview service tracking `task-06-production-capstone` with a dedicated Neon **`task-06-preview`** branch `DATABASE_URL`, and configure `VITE_API_BASE_URL` on Vercel's **Preview** environment only (`frontend/vercel.json` handles SPA rewrites and basic security headers).
+
+---
+
+## 9. Future Evolution Path
 
 When real audit evidence is collected:
 1. Replace the `pending` records in `backend/src/data/auditData.js` (or swap the data layer for a database / JSON archive loaded by a repository module) without changing the REST contract.

@@ -1,0 +1,23 @@
+# Render Blueprint REFERENCE for the ISOLATED Task 6 Preview Backend Service.
+# Do NOT apply this over the existing production service (flipkart-accessibility-backend).
+# Create a separate preview service pointing to branch: task-06-production-capstone.
+
+services:
+  - type: web
+    name: flipkart-audit-capstone-api-preview
+    runtime: node
+    plan: free
+    rootDir: backend
+    branch: task-06-production-capstone
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Set to Neon PostgreSQL task-06-preview branch connection string
+      - key: CORS_ORIGIN
+        sync: false # Set to Vercel task-06 preview URL,http://localhost:5173
+      - key: SESSION_TTL_HOURS
+        value: "24"

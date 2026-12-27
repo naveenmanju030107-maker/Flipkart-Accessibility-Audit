@@ -11,6 +11,7 @@ const SECTION_LINKS = [
   { id: 'findings', label: 'Detailed Findings' },
   { id: 'methodology', label: 'Audit Workflow' },
   { id: 'demo-catalog', label: 'Demo Catalog' },
+  { id: 'capstone-workspace', label: 'Capstone CRUD' },
 ];
 
 export default function Sidebar({

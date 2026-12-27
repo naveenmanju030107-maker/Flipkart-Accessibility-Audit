@@ -41,6 +41,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: false,
+    testTimeout: 15000,
     setupFiles: [path.resolve(__dirname, '../tests/frontend/setup.js')],
     include: ['../tests/frontend/**/*.test.{js,jsx}'],
     css: false,

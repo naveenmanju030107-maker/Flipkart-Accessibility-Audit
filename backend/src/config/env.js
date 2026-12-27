@@ -24,4 +24,6 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: parsePort(process.env.PORT, 5000),
   corsOrigins: parseOrigins(process.env.CORS_ORIGIN),
+  databaseUrl: (process.env.DATABASE_URL || '').trim(),
+  sessionTtlHours: parsePort(process.env.SESSION_TTL_HOURS, 24),
 };

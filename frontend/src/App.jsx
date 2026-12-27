@@ -6,11 +6,18 @@ import AuditOverview from './components/AuditOverview.jsx';
 import FindingsSection from './components/FindingsSection.jsx';
 import MethodologySection from './components/MethodologySection.jsx';
 import CatalogSection from './components/CatalogSection.jsx';
+import CapstonePanel from './components/CapstonePanel.jsx';
+import AuthModal from './components/AuthModal.jsx';
 import Footer from './components/Footer.jsx';
 import PolicyModal from './components/PolicyModal.jsx';
 import VerificationNoteModal from './components/VerificationNoteModal.jsx';
 import { baselineAuditFallback } from './data/baselineFallback.js';
 import { fetchAuditOverview } from './services/auditApi.js';
+import {
+  fetchCurrentSession,
+  loadStoredSession,
+  saveStoredSession,
+} from './services/capstoneApi.js';
 
 export default function App() {
   const [audit, setAudit] = useState(baselineAuditFallback);
@@ -20,6 +27,22 @@ export default function App() {
   const [activeSection, setActiveSection] = useState('overview');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeModal, setActiveModal] = useState(null);
+  const [session, setSession] = useState(() => loadStoredSession());
+
+  useEffect(() => {
+    saveStoredSession(session);
+  }, [session]);
+
+  useEffect(() => {
+    if (!session?.token) return undefined;
+    const controller = new AbortController();
+    fetchCurrentSession(session.token, { signal: controller.signal }).catch((err) => {
+      if (err?.status === 401) {
+        setSession(null);
+      }
+    });
+    return () => controller.abort();
+  }, [session?.token]);
 
   const loadAudit = useCallback(async (signal) => {
     setIsLoading(true);
@@ -102,6 +125,11 @@ export default function App() {
             <FindingsSection findings={audit.findings} counts={audit.counts} />
             <MethodologySection methods={audit.plannedMethods} />
             <CatalogSection />
+            <CapstonePanel
+              session={session}
+              onOpenAuth={() => setActiveModal('auth')}
+              onSessionCleared={() => setSession(null)}
+            />
           </div>
         </main>
       </div>
@@ -117,6 +145,11 @@ export default function App() {
         isOpen={activeModal === 'note'}
         onClose={() => setActiveModal(null)}
         findings={audit.findings}
+      />
+      <AuthModal
+        isOpen={activeModal === 'auth'}
+        onClose={() => setActiveModal(null)}
+        onAuthenticated={(newSession) => setSession(newSession)}
       />
     </div>
   );

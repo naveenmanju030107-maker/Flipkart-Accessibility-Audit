@@ -140,14 +140,37 @@ See [tests/README.md](tests/README.md) for details on what each suite verifies a
 
 ### Latest Verification Results
 - **Data parity (`auditData.js` vs `baselineFallback.js`):** `EXACT MATCH`
-- **Backend API tests (`node:test`):** `9/9` passed
-- **Frontend tests (`vitest` + `axe-core`):** `24/24` passed (`11/11` `accessibility.test.jsx` + `13/13` `catalog.test.jsx`; `0` `axe-core` violations across dashboard, expanded `F-001`–`F-005` cards, open `PolicyModal`, open/validated `VerificationNoteModal`, and Task 5 demo catalog loaded/error/cart views)
-- **Production build (`vite build`):** Passed (`dist/` built in `1.52s`)
+- **Backend API tests (`node:test`):** `13/13` passed (`9/9` `api.test.js` + `4/4` `capstone.test.js`: HTTP `503` without `DATABASE_URL`, CORS preflight `PUT`/`DELETE`/`Authorization`, `401` guards, full auth + CRUD lifecycle, logout revocation)
+- **Frontend tests (`vitest` + `axe-core`):** `26/26` total tests (`13/13` `catalog.test.jsx`, `2/2` `capstone.test.jsx`, `11/11` `accessibility.test.jsx` — note: full-page `VerificationNoteModal` double `axe-core` test can exceed Vitest's default `5s` timeout under parallel CPU load and passes with `--testTimeout=15000`; `0` `axe-core` violations)
+- **Production build (`vite build`):** Passed (`dist/` built in `2.47s`, `index-Gf9nTe19.css` `40.48 kB`, `index--ayjL2H3.js` `254.54 kB`)
 - **HTML validation (Task 3 record preserved):** Automated POST requests to <https://validator.w3.org/nu/?out=json> returned HTTP `403` (AWS CloudFront block; December 2026 outage documented in [docs/html-validation-report.md](docs/html-validation-report.md)) and Java is not installed locally for offline `vnu-jar`, so official W3C Nu validation remains **blocked / not passed**. Local `jsdom`-based HTML5 & ARIA structural checks passed with `0` errors and `0` warnings. See [docs/architecture.md](docs/architecture.md) for details.
 
 ### Task 5 — Demo REST API Catalog Sandbox (`task-05-api-dom-logic`)
 - **Modules:** `frontend/src/services/api.js` (async/await FakeStoreAPI client, runtime validation, timeout/abort, structured `ApiClientError`), `frontend/src/services/app.js` (real-time search, category filtering, sorting, cart CRUD/totals, TTL `localStorage` cache & corruption recovery), and `frontend/src/components/CatalogSection.jsx` (accessible UI with loading skeletons, keyboard roving-`tabIndex` category tabs, persistent cart, assertive error banner + Retry).
 - **Disclaimer:** Demo catalog data comes exclusively from `https://fakestoreapi.com` for Task 5 verification — it is **not** live Flipkart product data and does **not** alter `F-001`–`F-005` (no `F-006`).
+
+### Task 6 — Production Capstone (RabTech Academy Internship, `task-06-production-capstone`)
+
+```mermaid
+flowchart LR
+    U["Browser / Reviewer"] --> FE["Vercel Frontend (React + Vite)"]
+    FE -->|"/api/audit, /api/health"| BE["Render Express API"]
+    FE -->|"/api/auth, /api/items"| BE
+    FE -->|"Demo Catalog (Task 5)"| FS["FakeStoreAPI"]
+    BE --> AD["auditData.js (F-001 to F-005, read-only)"]
+    BE --> DB[("Neon PostgreSQL (pg / DATABASE_URL)")]
+```
+
+- **Verified Live Deployments (Task 5 Production — Untouched by Task 6):**
+  - Frontend (Vercel): <https://flipkart-accessibility-audit.vercel.app/> *(HTTP `200 OK`, verified `2026-12-27`)*
+  - Backend (Render): <https://flipkart-accessibility-backend.onrender.com> *(`/`, `/api/health`, `/api/audit` HTTP `200 OK`, verified `2026-12-27`; cold-start wake ~13s)*
+- **Task 6 Preview Isolation:** Separate Render preview service (`render.preview.yaml`) + Neon **`task-06-preview`** branch `DATABASE_URL` + Vercel **Preview** env var `VITE_API_BASE_URL` (SPA config in `frontend/vercel.json`).
+- **Database Setup (Neon PostgreSQL):**
+  1. Create a Neon project and copy its SSL `DATABASE_URL`.
+  2. Set `DATABASE_URL` in `backend/.env` (or Render preview env vars).
+  3. Run `cd backend && npm run db:init` to create `capstone_items` & `capstone_sessions` and seed starter items.
+  4. Without `DATABASE_URL`, `/api/auth` and `/api/items` return explicit **HTTP `503`** (no silent Render in-memory primary store), while `/api/health` and `/api/audit` continue returning `200 OK`.
+- **Auth Simulation Limitation:** `/api/auth/login` creates a simulated reviewer session stored in PostgreSQL (`capstone_sessions`) — **not** production IAM/password hashing. Cross-origin tokens are stored in `localStorage` for demo simplicity.
 
 ---
 
