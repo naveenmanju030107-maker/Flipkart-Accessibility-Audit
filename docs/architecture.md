@@ -135,7 +135,39 @@ Flipkart Accessibility Audit/
 
 ---
 
-## 6. Future Evolution Path
+## 6. Responsive Design Tokens & Mobile-First CSS Architecture (Task 4)
+
+Implemented on branch `task-04-responsive-css` in `frontend/src/styles/global.css` without altering Task 1–3 semantic HTML5, ARIA attributes, components (`Header.jsx`, `App.jsx`), or audit findings (`F-001`–`F-005`).
+
+### 6.1 Design Token System (`:root`)
+- **Typography:** Fluid scale (`--text-xs` through `--text-2xl`, `--text-kpi`, `--text-score`), font families (`--font-sans`, `--font-mono`), weights (`--weight-normal` to `--weight-extrabold`), line heights, and letter spacing.
+- **Spacing & Layout:** Consistent scale (`--space-1` = `0.25rem` through `--space-12` = `3rem`), container/workspace widths (`--container-max`, `--workspace-max`, `--content-max`, `--sidebar-width`, `--prose-max`).
+- **Radii:** `--radius-xs`, `--radius-sm`, `--radius-md`, `--radius-lg`, `--radius-xl`, `--radius-pill`.
+- **Elevation, Glassmorphism & Motion:** Soft layered shadows (`--shadow-xs`, `--shadow-card`, `--shadow-card-hover`, `--shadow-modal`), translucent glass surfaces (`--glass-bg`, `--glass-bg-strong`, `--glass-border`, `--glass-blur: 14px`) with solid `@supports not (backdrop-filter: blur(1px))` fallback, and easing/transition tokens (`--ease-out`, `--transition-fast`, `--transition-base`, `--transition-slow`).
+- **Reduced Motion:** `@media (prefers-reduced-motion: reduce)` resets `scroll-behavior`, collapses transition/animation durations, and disables hover transforms.
+
+### 6.2 Light & Dark Theme Support (No Interactive Toggle)
+- **Light theme (default):** `:root` and explicit `:root[data-theme='light']` (`color-scheme: light`).
+- **Dark theme:** Automatic OS preference via `@media (prefers-color-scheme: dark)` scoped to `:root:not([data-theme='light'])`, plus explicit `:root[data-theme='dark']` override (`color-scheme: dark`).
+- All color literals were tokenized across surfaces, glass layers, borders (`--border-strong`: `#55647a` light / `#7d91b5` dark), inks, accents (`--accent-contrast` maintains high contrast on solid buttons/badges in both themes), score bands, status pills, callouts, and form validation states.
+
+### 6.3 Mobile-First Breakpoints & Overflow Prevention
+- **Base (`320px+`):** Single-column grid, collapsed mobile sidebar toggled by `#sidebar-toggle`, stacked overview/KPI/metadata cards, wrapping status badges, `overflow-x: clip` (preserving `position: sticky`), and internally scrollable `.table-scroll` wrappers around wide evidence tables.
+- **`@media (min-width: 768px)`:** Side-by-side `.score-body`, 2-column `.metadata-row`, auto-fit KPI/scan grids, 3-column `.finding-meta-grid`, aligned search clear button, single-line `.status-badge`.
+- **`@media (min-width: 1024px)`:** Persistent sticky sidebar (`--sidebar-width: 268px`), `#sidebar-toggle` hidden, 12-column `.overview-grid` (stacked full-width cards for balanced readability) and single 5-column `.kpi-grid` row.
+- **`@media (min-width: 1280px)`:** Side-by-side `.overview-grid` (`score-card` span 5, `summary-card` span 7) with generous spacing.
+- **`@media (min-width: 1440px)`:** Expanded workspace tokens (`--container-max: 1320px`, `--workspace-max: 1480px`, `--content-max: 1120px`, `--sidebar-width: 280px`) and card padding.
+
+### 6.4 Headless Chrome Responsive & Theme Verification
+Verified against the production build (`vite preview` on `dist/`) using headless Chrome CDP:
+- **`320 × 800` (Light & OS Dark):** `clientWidth=320`, `scrollWidth=320`, **`0px` overflow**; mobile sidebar collapsed (`display: none`), toggle visible (`display: flex`). Expanded `F-001`–`F-005` evidence tables all scroll internally (`226–243px` container vs `560–893px` table width) with **`0px` viewport overflow**.
+- **`768 × 900` (Light):** `clientWidth=753`, `scrollWidth=753`, **`0px` overflow**.
+- **`1024 × 900` (Light):** `clientWidth=1009`, `scrollWidth=1009`, **`0px` overflow**; persistent sidebar visible (`display: block`), toggle hidden (`display: none`).
+- **`1440 × 900` (Light, OS Dark, `data-theme="dark"`, `data-theme="light"` over OS Dark):** `clientWidth=1425`, `scrollWidth=1425`, **`0px` overflow**; computed colors and `blur(14px)` glassmorphism confirmed across both automatic OS and explicit attribute overrides.
+
+---
+
+## 7. Future Evolution Path
 
 When real audit evidence is collected:
 1. Replace the `pending` records in `backend/src/data/auditData.js` (or swap the data layer for a database / JSON archive loaded by a repository module) without changing the REST contract.
