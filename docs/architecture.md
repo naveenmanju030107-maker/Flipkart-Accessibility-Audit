@@ -4,7 +4,7 @@
 
 - **Independent Services:** `frontend/` and `backend/` manage their own dependencies, configs, and scripts with zero cross-imports.
 - **Evidence Integrity:** All API payloads and dashboard states explicitly distinguish the initial observed Lighthouse score (`71/100`), preliminary unverified observations (`F-001`), passed limited-scope manual checks (`F-002`, `F-003`), and pending finding slots (`F-004`, `F-005`).
-- **Accessibility by Default:** The dashboard itself models WCAG 2.2 Level AA best practices (semantic landmarks, skip link, accessible SVG labels, keyboard-friendly `<details>` disclosures, high-contrast tokens, `prefers-reduced-motion`).
+- **Accessibility by Default:** The dashboard itself models WCAG 2.1/2.2 Level AA best practices using native semantic HTML5 first (landmarks including primary `<nav>` and `<aside>` sidebar, skip link, `<article>` cards, native `<dialog>` modals with focus trapping and `Escape` dismissal, `<form>`/`<fieldset>`/`<legend>` controls with accessible validation, semantic `<table>` captions and scopes, high-contrast tokens, and `prefers-reduced-motion`).
 - **Low-Friction Testing:** Backend API tests rely on Node's built-in `node:test` runner and `node:assert/strict`. Frontend tests use Vitest, React Testing Library, `jsdom`, and `axe-core`.
 
 ---
@@ -35,7 +35,19 @@ Flipkart Accessibility Audit/
 │   └── src/
 │       ├── main.jsx
 │       ├── App.jsx
-│       ├── components/         # Semantic, accessible UI components
+│       ├── components/         # Semantic HTML5 & accessible UI components
+│       │   ├── SkipLink.jsx
+│       │   ├── Header.jsx              # Site <header> + primary <nav> + mobile sidebar toggle
+│       │   ├── Sidebar.jsx             # <aside> navigation, F-001–F-005 quick links, tool triggers
+│       │   ├── AuditOverview.jsx       # Overview <section>, KPI summary lists, scan <article>
+│       │   ├── ScoreCard.jsx           # <figure>/<figcaption> accessible Lighthouse gauge
+│       │   ├── FindingsSection.jsx     # Search/status <form> with <fieldset>/<legend> + finding list
+│       │   ├── FindingCard.jsx         # Independent <article> card + <details> + semantic <table>
+│       │   ├── MethodologySection.jsx  # Audit workflow <section> & ordered checklist <article>
+│       │   ├── AccessibleModal.jsx     # Native <dialog> modal (focus trap, Escape, restore focus)
+│       │   ├── PolicyModal.jsx         # Evidence integrity policy modal dialog
+│       │   ├── VerificationNoteModal.jsx # Local draft note form modal with accessible validation
+│       │   └── Footer.jsx              # Site <footer> & transparency notice
 │       ├── data/               # Local baseline fallback (no invented issues)
 │       ├── services/           # Fetch wrapper for backend REST API
 │       └── styles/             # Design tokens & responsive WCAG-conscious CSS
@@ -91,13 +103,35 @@ Flipkart Accessibility Audit/
 
 ## 5. Frontend Design & Accessibility Decisions
 
-- **Landmarks:** `<header>`, `<main id="main-content" tabIndex={-1}>`, labeled `<section aria-labelledby="...">`, and `<footer>`.
-- **Skip Link:** Keyboard-accessible "Skip to main content" link at the top of the document.
-- **Score Gauge:** SVG wrapped in `role="img"` with a complete `aria-label` describing the score (`71 out of 100`), rating band (`Needs Improvement`), and observation status (`initial observed result`).
-- **Color Independence:** Lighthouse score bands always pair color swatches with numeric ranges and text labels.
-- **Native Disclosures:** Finding evidence templates use semantic `<details>` / `<summary>` elements for built-in keyboard navigation and screen reader state announcements.
-- **Graceful Degradation:** If the backend is stopped while viewing the frontend, a polite live-region notice explains the offline fallback state and offers a "Retry connection" button without hiding the baseline data.
-- **Reduced Motion:** Transitions are disabled under `@media (prefers-reduced-motion: reduce)`.
+- **Semantic HTML5 Landmarks & Structure:**
+  - Single page-level `<header class="site-header">` with `<h1>`, target URL, API live-status indicator, mobile sidebar toggle (`aria-expanded` / `aria-controls`), and primary `<nav aria-label="Primary navigation">` (`aria-current="location"`).
+  - `<aside id="dashboard-sidebar" aria-label="Audit sidebar navigation">` grouping section links, quick links to `#finding-F-001`–`#finding-F-005` (no `F-006`), and tool action buttons.
+  - Single `<main id="main-content" tabIndex={-1}>` containing logically grouped `<section aria-labelledby="...">` regions (`#overview`, `#findings`, `#methodology`).
+  - Independent `<article>` cards for the Scope & Evidence Summary, Live Automated Scan Overview, Audit Workflow, Empty Filter State, and each finding (`F-001`–`F-005`).
+  - Single page-level `<footer class="site-footer">` containing the project attribution and transparency notice.
+  - Strict heading hierarchy (`<h1>` → `<h2>` → `<h3>`) with zero skipped levels.
+  - Inline offline API notice uses `<div role="status" aria-live="polite">` inside `<main>` (avoiding nested `<aside>` landmark overrides).
+- **Skip Link:** Keyboard-accessible "Skip to main content" link at the top of the document targeting `#main-content`.
+- **Accessible Forms & Validation:**
+  - `FindingsSection` wraps search and status filter controls in a `<form aria-label="Search and filter audit findings" noValidate>` with two `<fieldset>` + `<legend>` groups, a labeled `<input type="search">` (`#finding-search`), character/pattern validation, `aria-invalid`, `aria-describedby` linking hint + `role="alert"` errors, a `Clear search` button, and `aria-pressed` filter buttons.
+  - `VerificationNoteModal` provides a local-only draft preview form (`noValidate`) with two `<fieldset>` + `<legend>` groups (`Target & reviewer details`, `Observation note`), explicit `<label htmlFor="...">` bindings, appropriate input types (`select`, `text`, `email`, `url`, `date`, `textarea`), native `required`/`minLength`/`maxLength` attributes, `aria-invalid`, `aria-describedby`, `role="alert"` inline errors, focus moved to the first invalid control on submit, and a `role="status"` confirmation banner (never modifies `F-001`–`F-005` or sends data to the backend).
+- **Accessible Modal Dialogs (`AccessibleModal.jsx`):**
+  - Built on native HTML5 `<dialog>` (no redundant `role="dialog"`).
+  - Omits `<header>`/`<footer>` inside `<dialog>` so browsers and `axe-core` do not expose duplicate `banner` or `contentinfo` landmarks.
+  - Moves focus inside on open, traps `Tab`/`Shift+Tab` inside the dialog, closes on `Escape` (`onCancel` + `onKeyDown`) or backdrop click, and restores focus to the triggering element on close.
+  - Uses `showModal()` with an `open` attribute fallback for `jsdom` environments.
+- **Data Tables & Disclosures:** Finding evidence tables use semantic `<table>`, `<caption class="sr-only">`, `<th scope="col">`, and `<th scope="row">`. Evidence panels use native `<details>` / `<summary>` disclosures for built-in keyboard and screen-reader state handling.
+- **Score Gauge & Color Independence:** Lighthouse score SVG is wrapped in `role="img"` with a complete `aria-label` (`71 out of 100`, `Needs Improvement`, `initial observed result`). Score bands always pair color swatches with numeric ranges and text labels. Input borders use `--border-strong: #5d6b80` for strong non-text contrast.
+- **Graceful Degradation & Reduced Motion:** If the backend API is unreachable, a polite `role="status"` notice explains the offline baseline snapshot and offers a "Retry connection" button. CSS transitions are disabled under `@media (prefers-reduced-motion: reduce)`.
+
+### HTML Validation & Automated Verification Status
+- **Online W3C Nu HTML Checker (`https://validator.w3.org/nu/?out=json`):** Automated POST requests from this environment returned **HTTP 403** from AWS CloudFront (`"ERROR: The request could not be satisfied"`), and Java is not installed locally to run `vnu-jar`. Manual submission of `frontend/dist/index.html` and the rendered DOM in a browser at <https://validator.w3.org/nu/> remains pending.
+- **Local HTML5 & ARIA Structural Verification (via `jsdom`):** Checked `frontend/dist/index.html` plus SSR-rendered snapshots of the full dashboard, dashboard + open `PolicyModal`, and dashboard + open `VerificationNoteModal`. Result: **0 errors, 0 warnings** (doctype, `lang`, meta tags, unique IDs, valid `aria-labelledby`/`aria-describedby`/`aria-controls`/`for` references, labeled controls, explicit button `type`, no redundant ARIA roles, table captions/scopes, accessible `<dialog>` names, no `<header>`/`<footer>` inside `<dialog>`, no nested interactive elements, single `<h1>`, strict heading order, single `<main>` and top-level `<header>`).
+- **Automated Tests & Build:**
+  - Data parity (`auditData.js` vs `baselineFallback.js`): **EXACT MATCH**.
+  - Backend API tests (`node:test`): **9/9 passed**.
+  - Frontend tests (`vitest` + Testing Library + `axe-core`): **11/11 passed**, **0 `axe-core` violations** (default dashboard, expanded `F-001`–`F-005` cards, open `PolicyModal`, open `VerificationNoteModal`, and validated `VerificationNoteModal`).
+  - Frontend production build (`vite build`): **Passed** (`dist/` generated in `1.61s`).
 
 ---
 

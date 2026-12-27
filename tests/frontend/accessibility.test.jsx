@@ -29,18 +29,19 @@ describe('Flipkart Accessibility Audit Dashboard', () => {
   });
 
   it('renders semantic landmarks, skip link, and target website URL', async () => {
-    render(<App />);
+    const { container } = render(<App />);
     await screen.findByText('API Connected');
 
     expect(screen.getByRole('link', { name: /skip to main content/i })).toHaveAttribute(
       'href',
       '#main-content'
     );
-    expect(screen.getByRole('banner')).toBeInTheDocument();
+    const siteHeader = container.querySelector('.app-shell > header.site-header');
+    expect(siteHeader).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: /flipkart accessibility audit/i })
+      within(siteHeader).getByRole('heading', { level: 1, name: /flipkart accessibility audit/i })
     ).toBeInTheDocument();
 
     const targetLinks = screen.getAllByRole('link', { name: /https:\/\/www\.flipkart\.com\//i });
@@ -242,7 +243,8 @@ describe('Flipkart Accessibility Audit Dashboard', () => {
 
     const showAllButton = screen.getByRole('button', { name: /show all finding slots/i });
     await user.click(showAllButton);
-    expect(screen.getAllByRole('article')).toHaveLength(5);
+    const restoredList = screen.getByRole('list', { name: /audit findings list/i });
+    expect(within(restoredList).getAllByRole('article')).toHaveLength(5);
   });
 
   it('falls back gracefully when the backend API is unreachable', async () => {
@@ -317,5 +319,149 @@ describe('Flipkart Accessibility Audit Dashboard', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Overview Recorded (Aggregate Only)')).toBeInTheDocument();
     expect(screen.queryByText('F-006')).not.toBeInTheDocument();
+  });
+
+  it('renders primary navigation, sidebar navigation, and zero duplicate IDs', async () => {
+    const { container } = render(<App />);
+    await screen.findByText('API Connected');
+
+    const primaryNav = screen.getByRole('navigation', { name: /primary navigation/i });
+    expect(within(primaryNav).getByRole('link', { name: 'Overview' })).toHaveAttribute(
+      'aria-current',
+      'location'
+    );
+    expect(within(primaryNav).getByRole('link', { name: 'Findings' })).toHaveAttribute(
+      'href',
+      '#findings'
+    );
+
+    const sidebar = screen.getByRole('complementary', { name: /audit sidebar navigation/i });
+    expect(sidebar).toHaveAttribute('id', 'dashboard-sidebar');
+    for (const id of ['F-001', 'F-002', 'F-003', 'F-004', 'F-005']) {
+      expect(within(sidebar).getByRole('link', { name: new RegExp(id) })).toHaveAttribute(
+        'href',
+        `#finding-${id}`
+      );
+    }
+    expect(within(sidebar).queryByText('F-006')).not.toBeInTheDocument();
+
+    const menuToggle = screen.getByRole('button', { name: /^menu$/i });
+    expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(menuToggle).toHaveAttribute('aria-controls', 'dashboard-sidebar');
+    const user = userEvent.setup();
+    await user.click(menuToggle);
+    expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(menuToggle).toHaveTextContent(/hide menu/i);
+
+    const allIds = [...container.querySelectorAll('[id]')].map((el) => el.id);
+    const duplicates = allIds.filter((id, index) => allIds.indexOf(id) !== index);
+    expect(duplicates).toEqual([]);
+  });
+
+  it('provides an accessible search form with live filtering, validation, and clear action', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('API Connected');
+
+    const searchForm = screen.getByRole('form', { name: /search and filter audit findings/i });
+    expect(within(searchForm).getByRole('group', { name: /search findings/i })).toBeInTheDocument();
+    expect(
+      within(searchForm).getByRole('group', { name: /filter by audit status/i })
+    ).toBeInTheDocument();
+
+    const searchInput = screen.getByRole('searchbox', {
+      name: /search by id, title, wcag criterion, or summary/i,
+    });
+    expect(searchInput).toHaveAttribute('aria-describedby', 'finding-search-hint');
+
+    await user.type(searchInput, 'reflow');
+    const findingsList = screen.getByRole('list', { name: /audit findings list/i });
+    expect(within(findingsList).getAllByRole('article')).toHaveLength(1);
+    expect(within(findingsList).getByText('F-001')).toBeInTheDocument();
+
+    const clearButton = screen.getByRole('button', { name: /clear search/i });
+    await user.click(clearButton);
+    expect(searchInput).toHaveValue('');
+    expect(
+      within(screen.getByRole('list', { name: /audit findings list/i })).getAllByRole('article')
+    ).toHaveLength(5);
+
+    await user.type(searchInput, '<script>');
+    expect(searchInput).toHaveAttribute('aria-invalid', 'true');
+    expect(searchInput).toHaveAttribute(
+      'aria-describedby',
+      'finding-search-hint finding-search-error'
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/use letters, numbers, spaces/i);
+  });
+
+  it('opens PolicyModal with focus management, Escape dismissal, and zero axe violations', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await screen.findByText('API Connected');
+
+    const primaryNav = screen.getByRole('navigation', { name: /primary navigation/i });
+    const opener = within(primaryNav).getByRole('button', { name: /evidence policy/i });
+    await user.click(opener);
+
+    const dialog = screen.getByRole('dialog', { name: /evidence integrity policy & scope/i });
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText(/71 \/ 100/)).toBeInTheDocument();
+
+    const modalAxe = await runAxeAudit(container);
+    expect(modalAxe.violations).toEqual([]);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: /evidence integrity policy & scope/i })).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
+  it('validates VerificationNoteModal form accessibly without modifying findings or creating F-006', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await screen.findByText('API Connected');
+
+    const opener = screen.getByRole('button', { name: /draft verification note/i });
+    await user.click(opener);
+
+    const dialog = screen.getByRole('dialog', { name: /draft verification note/i });
+    expect(dialog).toBeInTheDocument();
+
+    const findingSelect = within(dialog).getByRole('combobox', { name: /audit finding/i });
+    const optionValues = [...findingSelect.querySelectorAll('option')].map((opt) => opt.value);
+    expect(optionValues).toEqual(['F-001', 'F-002', 'F-003', 'F-004', 'F-005']);
+    expect(optionValues).not.toContain('F-006');
+
+    const openAxe = await runAxeAudit(container);
+    expect(openAxe.violations).toEqual([]);
+
+    // Submit empty form to trigger validation errors & focus management
+    await user.click(within(dialog).getByRole('button', { name: /validate draft note/i }));
+    const alerts = within(dialog).getAllByRole('alert');
+    expect(alerts.length).toBeGreaterThanOrEqual(4);
+    const reviewerInput = within(dialog).getByRole('textbox', { name: /reviewer name/i });
+    expect(reviewerInput).toHaveFocus();
+    expect(reviewerInput).toHaveAttribute('aria-invalid', 'true');
+
+    // Fill valid draft note
+    await user.type(reviewerInput, 'Asha Rao');
+    await user.type(within(dialog).getByRole('textbox', { name: /reviewer email/i }), 'asha@example.com');
+    await user.type(within(dialog).getByLabelText(/inspection date/i), '2026-12-27');
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /verification summary/i }),
+      'Recheck 320px viewport overflow element bounding boxes.'
+    );
+    await user.click(within(dialog).getByRole('button', { name: /validate draft note/i }));
+
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      /draft note validated locally/i
+    );
+
+    const validatedAxe = await runAxeAudit(container);
+    expect(validatedAxe.violations).toEqual([]);
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: /draft verification note/i })).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
   });
 });

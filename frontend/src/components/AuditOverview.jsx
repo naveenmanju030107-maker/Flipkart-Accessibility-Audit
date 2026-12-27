@@ -11,21 +11,23 @@ export default function AuditOverview({ audit, dataSource }) {
   } = audit;
 
   return (
-    <section className="section" aria-labelledby="overview-heading">
-      <div className="section-header">
+    <section id="overview" className="section" aria-labelledby="overview-heading">
+      <header className="section-header">
         <h2 id="overview-heading" className="section-title">
           Audit Overview
         </h2>
         <p className="section-description">
           Structured baseline and evidence tracking for the public Flipkart storefront.
         </p>
-      </div>
+      </header>
 
       <div className="overview-grid">
         <ScoreCard baselineScore={baselineScore} />
 
-        <div className="card summary-card">
-          <h3 className="card-title">Scope &amp; Evidence Status</h3>
+        <article className="card summary-card" aria-labelledby="scope-heading">
+          <h3 id="scope-heading" className="card-title">
+            Scope &amp; Evidence Status
+          </h3>
           <dl className="metadata-list">
             <div className="metadata-row">
               <dt>Audited Website</dt>
@@ -49,7 +51,9 @@ export default function AuditOverview({ audit, dataSource }) {
 
             <div className="metadata-row">
               <dt>Audit Phase</dt>
-              <dd>Baseline recorded — F-001 preliminary, F-002 &amp; F-003 passed manual tests (limited scope), F-004 &amp; F-005 pending verification</dd>
+              <dd>
+                Baseline recorded — F-001 preliminary, F-002 &amp; F-003 passed manual tests (limited scope), F-004 &amp; F-005 pending verification
+              </dd>
             </div>
 
             <div className="metadata-row">
@@ -62,42 +66,43 @@ export default function AuditOverview({ audit, dataSource }) {
             </div>
           </dl>
 
-          <div className="kpi-grid" aria-label="Finding counts summary">
-            <div className="kpi-box">
+          <ul className="kpi-grid" aria-label="Finding counts summary">
+            <li className="kpi-box">
               <span className="kpi-value">{counts.total}</span>
               <span className="kpi-label">Planned Slots</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{counts.preliminary ?? 0}</span>
               <span className="kpi-label">Preliminary</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{counts.passed ?? 0}</span>
               <span className="kpi-label">Passed (Tested)</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{counts.pending}</span>
               <span className="kpi-label">Pending Evidence</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{counts.documented}</span>
               <span className="kpi-label">Confirmed Defects</span>
-            </div>
-          </div>
+            </li>
+          </ul>
 
-          <div className="callout-note">
+          <p className="callout-note">
             <strong className="callout-title">Evidence Integrity Policy:</strong>{' '}
             <span>{evidencePolicy}</span>
-          </div>
-        </div>
+          </p>
+        </article>
       </div>
 
       {automatedBaselineScan && (
-        <div
+        <article
+          id="automated-scan"
           className="card automated-scan-card"
           aria-labelledby="automated-scan-heading"
         >
-          <div className="score-card-header">
+          <header className="score-card-header">
             <div>
               <h3 id="automated-scan-heading" className="card-title">
                 Live Automated Scan Overview ({automatedBaselineScan.tool} /{' '}
@@ -111,47 +116,47 @@ export default function AuditOverview({ audit, dataSource }) {
             <span className="status-badge badge-preliminary">
               Preliminary Aggregate Evidence
             </span>
-          </div>
+          </header>
 
-          <div
+          <ul
             className="scan-metrics-grid"
             aria-label="axe DevTools aggregate issue counts"
           >
-            <div className="kpi-box">
+            <li className="kpi-box">
               <span className="kpi-value">
                 {automatedBaselineScan.counts.totalAutomatedIssues}
               </span>
               <span className="kpi-label">Total Automated</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{automatedBaselineScan.counts.critical}</span>
               <span className="kpi-label">Critical</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{automatedBaselineScan.counts.serious}</span>
               <span className="kpi-label">Serious</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{automatedBaselineScan.counts.moderate}</span>
               <span className="kpi-label">Moderate</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">{automatedBaselineScan.counts.minor}</span>
               <span className="kpi-label">Minor</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">
                 {automatedBaselineScan.counts.guidedIssues}
               </span>
               <span className="kpi-label">Guided</span>
-            </div>
-            <div className="kpi-box">
+            </li>
+            <li className="kpi-box">
               <span className="kpi-value">
                 {automatedBaselineScan.counts.manualIssues}
               </span>
               <span className="kpi-label">Manual</span>
-            </div>
-          </div>
+            </li>
+          </ul>
 
           <div className="preliminary-callout">
             <p className="evidence-meta">
@@ -163,7 +168,7 @@ export default function AuditOverview({ audit, dataSource }) {
               ))}
             </ul>
           </div>
-        </div>
+        </article>
       )}
     </section>
   );

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import SkipLink from './components/SkipLink.jsx';
 import Header from './components/Header.jsx';
+import Sidebar from './components/Sidebar.jsx';
 import AuditOverview from './components/AuditOverview.jsx';
 import FindingsSection from './components/FindingsSection.jsx';
 import MethodologySection from './components/MethodologySection.jsx';
 import Footer from './components/Footer.jsx';
+import PolicyModal from './components/PolicyModal.jsx';
+import VerificationNoteModal from './components/VerificationNoteModal.jsx';
 import { baselineAuditFallback } from './data/baselineFallback.js';
 import { fetchAuditOverview } from './services/auditApi.js';
 
@@ -13,6 +16,9 @@ export default function App() {
   const [dataSource, setDataSource] = useState('fallback');
   const [isLoading, setIsLoading] = useState(true);
   const [apiError, setApiError] = useState(null);
+  const [activeSection, setActiveSection] = useState('overview');
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [activeModal, setActiveModal] = useState(null);
 
   const loadAudit = useCallback(async (signal) => {
     setIsLoading(true);
@@ -48,37 +54,68 @@ export default function App() {
         dataSource={dataSource}
         isLoading={isLoading}
         onRetry={() => loadAudit()}
+        activeSection={activeSection}
+        onNavigate={setActiveSection}
+        isSidebarOpen={isSidebarOpen}
+        onToggleSidebar={() => setIsSidebarOpen((open) => !open)}
+        onOpenPolicy={() => setActiveModal('policy')}
       />
 
-      <main id="main-content" className="main-content" tabIndex={-1}>
-        <div className="container">
-          {!isLoading && dataSource === 'fallback' && (
-            <div className="notice-banner" role="status" aria-live="polite">
-              <div>
-                <strong>Running with local baseline snapshot.</strong>{' '}
-                <span>
+      <div className="workspace-layout">
+        <Sidebar
+          findings={audit.findings}
+          activeSection={activeSection}
+          isOpen={isSidebarOpen}
+          onNavigate={setActiveSection}
+          onOpenPolicy={() => setActiveModal('policy')}
+          onOpenNote={() => setActiveModal('note')}
+          onCloseMobile={() => setIsSidebarOpen(false)}
+        />
+
+        <main id="main-content" className="main-content" tabIndex={-1}>
+          <div className="content-container">
+            {!isLoading && dataSource === 'fallback' && (
+              <div
+                className="notice-banner"
+                role="status"
+                aria-live="polite"
+                aria-label="API connection status notice"
+              >
+                <p className="notice-text">
+                  <strong>Running with local baseline snapshot.</strong>{' '}
                   The backend API was not reachable ({apiError || 'offline'}). Start the Express server in{' '}
                   <code className="mono">backend/</code> to retrieve live audit records from{' '}
                   <code className="mono">/api/audit</code>.
-                </span>
+                </p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => loadAudit()}
+                >
+                  Retry connection
+                </button>
               </div>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => loadAudit()}
-              >
-                Retry connection
-              </button>
-            </div>
-          )}
+            )}
 
-          <AuditOverview audit={audit} dataSource={dataSource} />
-          <FindingsSection findings={audit.findings} counts={audit.counts} />
-          <MethodologySection methods={audit.plannedMethods} />
-        </div>
-      </main>
+            <AuditOverview audit={audit} dataSource={dataSource} />
+            <FindingsSection findings={audit.findings} counts={audit.counts} />
+            <MethodologySection methods={audit.plannedMethods} />
+          </div>
+        </main>
+      </div>
 
       <Footer targetUrl={audit.targetUrl} />
+
+      <PolicyModal
+        isOpen={activeModal === 'policy'}
+        onClose={() => setActiveModal(null)}
+        audit={audit}
+      />
+      <VerificationNoteModal
+        isOpen={activeModal === 'note'}
+        onClose={() => setActiveModal(null)}
+        findings={audit.findings}
+      />
     </div>
   );
 }

@@ -44,12 +44,12 @@ For full technical details, see [docs/architecture.md](docs/architecture.md) and
 ## Key Features
 
 ### Frontend (`frontend/`)
-- Clean, responsive dashboard using semantic HTML5 landmarks (`header`, `main`, `section`, `article`, `figure`, `footer`) and a skip-to-content link.
-- Displays the audited URL (`https://www.flipkart.com/`).
-- Visualizes the initial observed Lighthouse Accessibility score (`71/100`) with an accessible SVG gauge, text labels, and score legend.
-- Displays five structured finding cards (`F-001` through `F-005`) with status filtering (`All`, `Pending Evidence`, `Documented`) and keyboard-accessible `<details>` evidence templates.
+- Clean, responsive enterprise layout using semantic HTML5 (`header`, primary `nav`, `aside` sidebar, `main`, `section`, `article`, `figure`/`figcaption`, `dialog`, `form`/`fieldset`/`legend`, `table`/`caption`, and `footer`) with a strict `h1` → `h2` → `h3` heading hierarchy and a skip-to-content link.
+- Displays the audited URL (`https://www.flipkart.com/`), the initial observed Lighthouse Accessibility score (`71/100`), and the preliminary live `axe DevTools` aggregate overview (`32` issues, no `F-006`).
+- Sidebar navigation provides section links, quick jumps to `F-001` through `F-005`, a mobile toggle (`aria-expanded` / `aria-controls`), and buttons opening native `<dialog>` modals (`PolicyModal` and `VerificationNoteModal`) with focus trapping, `Escape` dismissal, and focus restoration.
+- Search and status filter `<form>` with `<fieldset>`/`<legend>` groups, live filtering (`All`, `Preliminary`, `Passed`, `Pending Evidence`, `Documented`), accessible search validation (`aria-invalid`, `aria-describedby`, `role="alert"`), and keyboard-accessible `<details>` evidence panels.
 - Connects to the backend API (`/api/audit`) and degrades gracefully to a local baseline notice if the backend is offline.
-- Designed with WCAG-conscious contrast ratios, crisp `:focus-visible` outlines, and `prefers-reduced-motion` support.
+- Designed with WCAG 2.1/2.2 AA contrast ratios, crisp `:focus-visible` outlines, and `prefers-reduced-motion` support.
 
 ### Backend (`backend/`)
 - Express REST API with `helmet` security headers, configurable CORS, environment parsing (`dotenv`), and centralized JSON error handling.
@@ -137,6 +137,13 @@ npm test
 ```
 
 See [tests/README.md](tests/README.md) for details on what each suite verifies and how to add new tests.
+
+### Latest Verification Results
+- **Data parity (`auditData.js` vs `baselineFallback.js`):** `EXACT MATCH`
+- **Backend API tests (`node:test`):** `9/9` passed
+- **Frontend accessibility tests (`vitest` + `axe-core`):** `11/11` passed (`0` `axe-core` violations across dashboard, expanded `F-001`–`F-005` cards, open `PolicyModal`, and open/validated `VerificationNoteModal`)
+- **Production build (`vite build`):** Passed (`dist/` built in `1.61s`)
+- **HTML validation:** Automated POST requests to <https://validator.w3.org/nu/?out=json> returned HTTP `403` (AWS CloudFront block) and Java is not installed locally for offline `vnu-jar`, so online W3C Nu validation remains pending manual browser submission. A local `jsdom`-based HTML5 & ARIA structural audit of `frontend/dist/index.html` and SSR-rendered snapshots (dashboard + both modals) passed with `0` errors and `0` warnings. See [docs/architecture.md](docs/architecture.md) for details.
 
 ---
 

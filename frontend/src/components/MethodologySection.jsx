@@ -9,17 +9,17 @@ const METHOD_STATUS_LABEL = {
 
 export default function MethodologySection({ methods = [] }) {
   return (
-    <section className="section" aria-labelledby="methodology-heading">
-      <div className="section-header">
+    <section id="methodology" className="section" aria-labelledby="methodology-heading">
+      <header className="section-header">
         <h2 id="methodology-heading" className="section-title">
           Audit Workflow &amp; Planned Checks
         </h2>
         <p className="section-description">
           Combining automated diagnostics with manual assistive-technology testing before finalizing any defect report.
         </p>
-      </div>
+      </header>
 
-      <div className="card methodology-card">
+      <article className="card methodology-card" aria-label="Planned accessibility audit methods">
         <ol className="methodology-list">
           {methods.map((method, index) => {
             const isRecorded =
@@ -55,7 +55,7 @@ export default function MethodologySection({ methods = [] }) {
             );
           })}
         </ol>
-      </div>
+      </article>
     </section>
   );
 }
