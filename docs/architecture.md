@@ -167,7 +167,26 @@ Verified against the production build (`vite preview` on `dist/`) using headless
 
 ---
 
-## 7. Future Evolution Path
+## 7. Dynamic JavaScript DOM Logic & RESTful API Client (Task 5)
+
+Implemented on branch `task-05-api-dom-logic` (branched from `task-04-responsive-css`) as a **standalone Demo REST API Catalog Sandbox** powered by FakeStoreAPI (`https://fakestoreapi.com`). It is explicitly labeled in the UI and docs as demo data — **not** live Flipkart product data and **not** part of audit findings `F-001`–`F-005` (no `F-006`).
+
+### 7.1 Modular JavaScript Architecture
+- **`frontend/src/services/api.js`:** Framework-agnostic ES6+ REST client using `async`/`await` `fetch` against `/products` and `/products/categories`, runtime schema normalization (`normalizeProduct`, unsafe image URL scheme filtering), `AbortController` timeout + external abort forwarding, and structured `ApiClientError` (`network`, `timeout`, `http`, `validation`, `abort`).
+- **`frontend/src/services/app.js`:** Framework-agnostic ES6+ application logic covering real-time search (`title`, `category`, `description`), category filtering, sorting (`default`, `price-asc`, `price-desc`, `alpha-asc`, `alpha-desc`), cart CRUD & subtotal summary (`addToCart`, `updateCartQuantity`, `removeFromCart`, `clearCart`, `getCartSummary`), and safe `localStorage` persistence with TTL product caching (15 min), cart & preference restoration, and recovery from corrupted JSON, invalid entries, or unavailable/quota-exceeded storage.
+- **`frontend/src/components/CatalogSection.jsx`:** Accessible React UI mounting the sandbox below `MethodologySection`, with loading skeletons (`aria-busy="true"`), real-time search input, roving-`tabIndex` keyboard category tabs (`role="tablist"`, `ArrowLeft`/`ArrowRight`/`Home`/`End`), sort selector, persistent cart panel, polite `aria-live` announcements, and an assertive error banner (`role="status" aria-live="assertive" aria-atomic="true"`) with **Retry** and stale-cache fallback.
+
+### 7.2 Verification Results (Task 5)
+- **Data parity (`auditData.js` vs `baselineFallback.js`):** `EXACT MATCH`.
+- **Backend API tests (`node:test`):** **`9/9` passed**.
+- **Frontend tests (`vitest` + Testing Library + `axe-core`):** **`24/24` passed** (`11/11` existing `accessibility.test.jsx` + `13/13` new `catalog.test.jsx`, **`0` `axe-core` violations**).
+- **Production build (`vite build`):** Passed in `1.52s` (`dist/index.html` `0.63 kB`, `index-YSu-zQ-7.css` `38.29 kB`, `index-Bz_PZO1C.js` `236.38 kB`).
+
+*Note on Task 5 test environment:* `catalog.test.jsx` installs an in-memory `localStorage` shim on `window.localStorage` because Node 26 emits an experimental warning and leaves `localStorage` unavailable unless `--localstorage-file` is provided; `app.js` also degrades safely when `localStorage` is absent or throws.
+
+---
+
+## 8. Future Evolution Path
 
 When real audit evidence is collected:
 1. Replace the `pending` records in `backend/src/data/auditData.js` (or swap the data layer for a database / JSON archive loaded by a repository module) without changing the REST contract.

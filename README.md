@@ -141,9 +141,13 @@ See [tests/README.md](tests/README.md) for details on what each suite verifies a
 ### Latest Verification Results
 - **Data parity (`auditData.js` vs `baselineFallback.js`):** `EXACT MATCH`
 - **Backend API tests (`node:test`):** `9/9` passed
-- **Frontend accessibility tests (`vitest` + `axe-core`):** `11/11` passed (`0` `axe-core` violations across dashboard, expanded `F-001`–`F-005` cards, open `PolicyModal`, and open/validated `VerificationNoteModal`)
-- **Production build (`vite build`):** Passed (`dist/` built in `1.61s`)
-- **HTML validation:** Automated POST requests to <https://validator.w3.org/nu/?out=json> returned HTTP `403` (AWS CloudFront block) and Java is not installed locally for offline `vnu-jar`, so online W3C Nu validation remains pending manual browser submission. A local `jsdom`-based HTML5 & ARIA structural audit of `frontend/dist/index.html` and SSR-rendered snapshots (dashboard + both modals) passed with `0` errors and `0` warnings. See [docs/architecture.md](docs/architecture.md) for details.
+- **Frontend tests (`vitest` + `axe-core`):** `24/24` passed (`11/11` `accessibility.test.jsx` + `13/13` `catalog.test.jsx`; `0` `axe-core` violations across dashboard, expanded `F-001`–`F-005` cards, open `PolicyModal`, open/validated `VerificationNoteModal`, and Task 5 demo catalog loaded/error/cart views)
+- **Production build (`vite build`):** Passed (`dist/` built in `1.52s`)
+- **HTML validation (Task 3 record preserved):** Automated POST requests to <https://validator.w3.org/nu/?out=json> returned HTTP `403` (AWS CloudFront block; December 2026 outage documented in [docs/html-validation-report.md](docs/html-validation-report.md)) and Java is not installed locally for offline `vnu-jar`, so official W3C Nu validation remains **blocked / not passed**. Local `jsdom`-based HTML5 & ARIA structural checks passed with `0` errors and `0` warnings. See [docs/architecture.md](docs/architecture.md) for details.
+
+### Task 5 — Demo REST API Catalog Sandbox (`task-05-api-dom-logic`)
+- **Modules:** `frontend/src/services/api.js` (async/await FakeStoreAPI client, runtime validation, timeout/abort, structured `ApiClientError`), `frontend/src/services/app.js` (real-time search, category filtering, sorting, cart CRUD/totals, TTL `localStorage` cache & corruption recovery), and `frontend/src/components/CatalogSection.jsx` (accessible UI with loading skeletons, keyboard roving-`tabIndex` category tabs, persistent cart, assertive error banner + Retry).
+- **Disclaimer:** Demo catalog data comes exclusively from `https://fakestoreapi.com` for Task 5 verification — it is **not** live Flipkart product data and does **not** alter `F-001`–`F-005` (no `F-006`).
 
 ---
 

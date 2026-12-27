@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar.jsx';
 import AuditOverview from './components/AuditOverview.jsx';
 import FindingsSection from './components/FindingsSection.jsx';
 import MethodologySection from './components/MethodologySection.jsx';
+import CatalogSection from './components/CatalogSection.jsx';
 import Footer from './components/Footer.jsx';
 import PolicyModal from './components/PolicyModal.jsx';
 import VerificationNoteModal from './components/VerificationNoteModal.jsx';
@@ -100,6 +101,7 @@ export default function App() {
             <AuditOverview audit={audit} dataSource={dataSource} />
             <FindingsSection findings={audit.findings} counts={audit.counts} />
             <MethodologySection methods={audit.plannedMethods} />
+            <CatalogSection />
           </div>
         </main>
       </div>

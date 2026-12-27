@@ -3,6 +3,7 @@ const PRIMARY_NAV_ITEMS = [
   { id: 'automated-scan', label: 'Scan' },
   { id: 'findings', label: 'Findings' },
   { id: 'methodology', label: 'Workflow' },
+  { id: 'demo-catalog', label: 'Demo Catalog' },
 ];
 
 export default function Header({

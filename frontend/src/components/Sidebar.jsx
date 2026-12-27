@@ -10,6 +10,7 @@ const SECTION_LINKS = [
   { id: 'automated-scan', label: 'Automated Scan' },
   { id: 'findings', label: 'Detailed Findings' },
   { id: 'methodology', label: 'Audit Workflow' },
+  { id: 'demo-catalog', label: 'Demo Catalog' },
 ];
 
 export default function Sidebar({
